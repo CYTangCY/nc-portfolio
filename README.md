@@ -22,20 +22,6 @@
 
 ---
 
-<div align="center">
-  <img src="frontend/public/lucy.jpg" width="200" alt="Lucy"/>
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="frontend/public/rebecca.png" width="180" alt="Rebecca"/>
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="frontend/public/Gloria&David.jpg" width="220" alt="Gloria & David"/>
-</div>
-
-<div align="center">
-  <sub><i>Night City's finest analysts — Lucy · Rebecca · Gloria & David</i></sub>
-</div>
-
----
-
 ## Overview
 
 NC Portfolio is a **personal investment research tool** built around 42 hand-curated stocks. It features CEO behavioral profiling, a medieval virtue/sin classification system, macroeconomic wind analysis, and a real backtesting engine powered by live Yahoo Finance data.
@@ -44,12 +30,40 @@ Everything runs locally. No accounts, no subscriptions, no cloud required.
 
 ---
 
+## Data Transparency
+
+Understanding what is real versus estimated is important:
+
+| Data Source | Type | Updates Automatically? |
+|-------------|------|----------------------|
+| **CHRONO TERMINAL** historical backtest | ✅ **Real** — Yahoo Finance monthly OHLCV | Yes, on each run |
+| **DRIP** total return calculation | ✅ **Real** — Yahoo `adjClose` ratio | Yes, on each run |
+| **Correlation matrix** | ✅ **Real** — Pearson r on real log returns | Yes, on each run |
+| PE / Forward PE / Yield in stock cards | ⚠️ **Static snapshot** — manually entered | No |
+| Historical CAGR in Returns tab | ⚠️ **Static snapshot** — manually entered | No |
+| CEO scores and virtue ratings | 📝 **Subjective** — author's analysis | No |
+| **CHRONO TERMINAL** forecast (Monte Carlo) | 🎲 **Simulated** — random paths from real stats | Each render |
+
+> **Bottom line:** The backtest engine (CHRONO TERMINAL) uses fully real data from Yahoo Finance.
+> Everything else — PE ratios, yields, CEO scores — is a manually curated snapshot and may be outdated.
+
+### About the Yahoo Finance API
+
+The app uses [`yahoo-finance2`](https://github.com/gadicc/yahoo-finance2), an open-source Node.js wrapper around Yahoo Finance's public (but unofficial) data endpoints.
+
+- **Cost:** Free — no API key, no account required
+- **Reliability:** Generally stable; Yahoo occasionally changes their internal API which can cause temporary breakage
+- **Rate limits:** Undocumented; fine for personal use, not suitable for high-frequency production systems
+- **Data quality:** Real exchange-adjusted prices, suitable for long-term backtesting
+
+---
+
 ## Features
 
 ### `▸ CORP CARDS` — Stock Intelligence Cards
 - **42 stocks** across Defense, Healthcare, Finance, Tech, Energy, and more
 - Expandable cards with CEO profiles, background, judgment score, and notable quotes
-- **七美德 Virtue Scoring** — 7-axis radar: Humility, Generosity, Temperance, Diligence, Kindness, Patience, Purity
+- **七美德 Virtue Scoring** — 7-axis: Humility, Generosity, Temperance, Diligence, Kindness, Patience, Purity
 - **Macro Wind Analysis** — How each stock is affected by: geopolitical conflict, AI wave, deglobalization, rate trends, aging demographics, fiscal deficits
 
 ### `▸ SIN MATRIX` — Seven Deadly Sins Classification
@@ -61,33 +75,50 @@ Everything runs locally. No accounts, no subscriptions, no cloud required.
 - Benchmark comparison vs SPY / QQQ
 
 ### `▸ ₿ CRYPTO HEDGE` — Crypto as Portfolio Insurance
-- 6 assets rated on: hedge effectiveness, volatility, S&P500 correlation, inflation hedge, censorship resistance
-- Honest verdict on BTC vs ETH vs SOL vs BNB vs XRP vs AVAX
+- 6 assets rated on: hedge effectiveness, volatility, S&P 500 correlation, inflation hedge, censorship resistance
+- BTC vs ETH vs SOL vs BNB vs XRP vs AVAX
 
 ### `▸ ALT ASSETS` — Alternative Asset Analysis
 - Gold, Silver, TIPS, Oil, Real Estate, Collectibles
-- Crisis performance matrix (2008/2020/inflation scenarios)
+- Crisis performance matrix (2008 / 2020 / inflation scenarios)
 
 ### `▸ CHRONO TERMINAL` — Real Backtesting Engine
 
-> This is the flagship feature.
+> Flagship feature — powered by real Yahoo Finance data.
 
-| Mode | Description |
-|------|-------------|
-| **HISTORY** | Real monthly data from Yahoo Finance — no simulation, no fake numbers |
-| **FORECAST** | Monte Carlo simulation (400 paths) using real historical CAGR + volatility |
+**History Mode**
 
-**DRIP (Dividend Reinvestment):**
-- `DRIP line` = `adjClose` ratio (total return, dividends fully reinvested)
-- `Price line` = `close` ratio (price appreciation only)
-- Side-by-side chart shows exactly how much dividends compound over time
-- Stats: DRIP Final vs Price Final · CAGR comparison · **DRIP Boost: +$X (+Y%)**
+Real monthly OHLCV data, buy-and-hold, no simulation:
 
-**Correlation Matrix:**
-- Pearson r on log monthly returns for all selected assets
-- Color-coded heatmap: 🔴 positive correlation → 🔵 negative correlation
+```
+DRIP line  = adjShares × adjClose[t]   (total return, dividends fully reinvested)
+Price line = clsShares × close[t]      (price appreciation only)
+DRIP Boost = DRIP Final − Price Final  (exact dollar and % gain from reinvestment)
+```
 
-**5 Forecast Models:**
+Stats returned: CAGR (DRIP & Price), Max Drawdown, DRIP Boost (+$X / +Y%), Capital Multiple.
+
+**Correlation Matrix**
+
+Pearson r computed from log monthly returns across all selected assets:
+
+```
+r(A,B) = cov(ln(A), ln(B)) / (σ_A × σ_B)
+```
+
+Color-coded heatmap — 🔴 positive → ⚫ neutral → 🔵 negative.
+
+**Forecast Mode (Monte Carlo)**
+
+After running a history backtest, the forecast uses **real** historical CAGR and volatility as inputs:
+
+```
+ret[t] = μ × model_factor + σ × Z,   Z ~ N(0,1)
+V[t+1] = V[t] × (1 + ret[t])
+```
+
+400 paths, P10 / P50 / P90 percentile bands displayed.
+
 | Model | Factor | Basis |
 |-------|--------|-------|
 | Historical Continuation | 1.00 | Raw historical CAGR |
@@ -97,19 +128,6 @@ Everything runs locally. No accounts, no subscriptions, no cloud required.
 | Bear / Fiscal Crisis | 0.15 | 1929/2008 style deleveraging |
 
 ### `▸ SYS ARCHITECTURE` — System Architecture Diagram
-- Interactive visualization of the full data flow
-
----
-
-## Tech Stack
-
-| Layer | Tech |
-|-------|------|
-| Frontend | React 18, Vite 5, Recharts, inline styles only |
-| Backend | Node.js 18+, Express 4, ESM modules |
-| Market Data | `yahoo-finance2` v3 (real monthly OHLCV + adjClose) |
-| Database | Firebase Firestore *(optional)* — falls back to local JS files |
-| Styling | Zero CSS frameworks · Zero border-radius · Monospace throughout |
 
 ---
 
@@ -117,7 +135,7 @@ Everything runs locally. No accounts, no subscriptions, no cloud required.
 
 ### Prerequisites
 - **Node.js 18+** — [Download here](https://nodejs.org/)
-- Two terminals
+- Two terminal windows
 
 ### Installation
 
@@ -133,7 +151,7 @@ npm install
 npm run dev
 ```
 
-You should see:
+Expected output:
 ```
 Night City Portfolio API → http://localhost:3001
 ```
@@ -145,7 +163,21 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** in your browser.
+Open **http://localhost:5173**
+
+No Firebase credentials needed — the app automatically falls back to local data files.
+
+---
+
+## Tech Stack
+
+| Layer | Tech |
+|-------|------|
+| Frontend | React 18, Vite 5, Recharts |
+| Backend | Node.js 18+, Express 4, ESM modules |
+| Market Data | `yahoo-finance2` v3 (real monthly OHLCV + adjClose) |
+| Database | Firebase Firestore *(optional)* — auto-fallback to local JS files |
+| Styling | Zero CSS frameworks · Zero border-radius · Monospace throughout |
 
 ---
 
@@ -157,12 +189,12 @@ nc-portfolio/
 │   ├── data/              # Static data files (42 stocks, CEOs, sins, returns, crypto)
 │   │   ├── stocks.js      # 42 stocks: PE, FPE, yield, virtue scores, macro winds
 │   │   ├── mgmt.js        # CEO profiles: scores, quotes, analysis
-│   │   ├── sins.js        # Sin classification data
-│   │   ├── returns.js     # Historical CAGR data
+│   │   ├── sins.js        # Sin classification
+│   │   ├── returns.js     # Historical CAGR (static snapshot)
 │   │   ├── crypto.js      # Crypto hedge ratings
 │   │   └── altAssets.js   # Alternative assets
 │   ├── lib/
-│   │   ├── db.js          # DataStore abstraction (Firestore → local fallback)
+│   │   ├── db.js          # DataStore (Firestore → local fallback)
 │   │   ├── firebase.js    # Firebase Admin init
 │   │   └── marketData.js  # Yahoo Finance fetcher + backtest engine
 │   ├── routes/
@@ -171,22 +203,19 @@ nc-portfolio/
 │
 └── frontend/
     └── src/
-        ├── api/
-        │   └── ApiClient.js      # Fetch wrapper for all endpoints
-        ├── components/
-        │   └── StockCard/        # Expandable card with full CEO profile
-        ├── hooks/
-        │   └── usePortfolioData.js  # Central data loader
-        ├── models/               # Stock, Manager, Sin, Crypto classes
-        ├── views/                # One file per tab
+        ├── api/ApiClient.js
+        ├── components/StockCard/   # Expandable card with CEO profile
+        ├── hooks/usePortfolioData.js
+        ├── models/                 # Stock, Manager, Sin, Crypto classes
+        ├── views/
         │   ├── CardsView.jsx
         │   ├── SinsView.jsx
         │   ├── ReturnsView.jsx
         │   ├── CryptoView.jsx
         │   ├── AltAssetsView.jsx
-        │   ├── BacktestView.jsx  # CHRONO TERMINAL
+        │   ├── BacktestView.jsx    # CHRONO TERMINAL
         │   └── ArchitectureView.jsx
-        └── theme.js              # Central color constants
+        └── theme.js                # Central color constants (T object)
 ```
 
 ---
@@ -196,16 +225,16 @@ nc-portfolio/
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/api/stocks` | All 42 stocks |
-| `GET` | `/api/stocks/:ticker` | Single stock by ticker |
+| `GET` | `/api/stocks/:ticker` | Single stock |
 | `GET` | `/api/mgmt` | All CEO profiles |
-| `GET` | `/api/mgmt/:ticker` | CEO profile by ticker |
-| `GET` | `/api/sins` | Sin classification data |
+| `GET` | `/api/mgmt/:ticker` | CEO by ticker |
+| `GET` | `/api/sins` | Sin classification |
 | `GET` | `/api/returns` | Historical returns |
 | `GET` | `/api/crypto` | Crypto hedge ratings |
 | `GET` | `/api/altAssets` | Alternative assets |
-| `POST` | `/api/backtest` | Real historical backtest via Yahoo Finance |
+| `POST` | `/api/backtest` | **Real** historical backtest |
 
-### POST `/api/backtest`
+**POST `/api/backtest` example:**
 
 ```json
 {
@@ -219,37 +248,26 @@ nc-portfolio/
 }
 ```
 
-Response includes: `chartData`, `stats` (CAGR, maxDrawdown, DRIP boost), `correlations` (Pearson r matrix), `realStats` (annualized return + vol per ticker).
+Response: `chartData` · `stats` (CAGR, maxDrawdown, DRIP boost) · `correlations` (Pearson r matrix) · `realStats` (annualized return + vol per ticker)
 
 ---
 
 ## Firebase Setup (Optional)
 
-The app works **without Firebase** — all data falls back to local files in `backend/data/`.
-
-To enable Firestore:
-1. Create a Firebase project at [console.firebase.google.com](https://console.firebase.google.com)
-2. Generate a service account key (Project Settings → Service Accounts)
-3. Save as `backend/firebase-service-account.json`
-4. Run the seed script: `cd backend && node scripts/seed.js`
-
----
-
-## Data Notes
-
-Stock data (PE ratios, yields, CEO scores) is **manually curated** and represents a point-in-time snapshot. It is **not** auto-updated. The backtest engine (`CHRONO TERMINAL`) fetches **real live data** from Yahoo Finance — that part is always current.
-
-> ⚠️ This is a personal research tool. Nothing here constitutes financial advice.
+Works without Firebase. To enable Firestore:
+1. Create a project at [console.firebase.google.com](https://console.firebase.google.com)
+2. Generate a service account key → save as `backend/firebase-service-account.json`
+3. Run: `cd backend && node scripts/seed.js`
 
 ---
 
 ## Design Principles
 
-- **Zero CSS frameworks** — all styling is inline React (`style={{ }}`)
-- **Zero border-radius** — pixel-art aesthetic throughout
-- **Zero transitions/animations** — pure static rendering
-- **Monospace font** — everywhere, always
-- Colors defined in `frontend/src/theme.js` (`T` object)
+- **Zero CSS frameworks** — all styling is inline React
+- **Zero border-radius** — pixel-art aesthetic
+- **Zero transitions** — pure static rendering
+- **Monospace font** — everywhere
+- All colors defined in `frontend/src/theme.js`
 
 ---
 
